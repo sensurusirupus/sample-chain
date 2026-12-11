@@ -1,26 +1,37 @@
 # SampleChain
 
-MVP for tracking medical specimens from collection through courier handoff to laboratory result.
+Track medical specimens from collection through courier handoff to laboratory result.
 
-## What it does
+## Two parts
 
-- **Register** a specimen and get a synthetic tracking ID (`SC-XXXX-XXXX`)
-- **Search / scan** by tracking ID, patient ref, or facility
-- **Record handoffs** (dispatch, courier pickup, receipt, processing, rejection, result return)
-- **Flag delays** when time between events exceeds thresholds
-- **Show full chain of custody** for each specimen
+| Folder | What it is |
+|---|---|
+| React MVP (repo root) | Local demo UI with `localStorage` |
+| [`samplechain-forge/`](./samplechain-forge) | Atlassian Forge app for **Codegeist 2026** |
 
-Data persists in `localStorage` (no backend). Seed specimens load on first visit.
+## Codegeist alignment
 
-## Run
+- **Category:** Apps for Specialized Industries (healthcare)
+- **Products:** Jira + Jira Service Management + Rovo
+- **Bonus target:** Best Agents (Rovo agent + skill + actions)
+
+See [`samplechain-forge/CODEGEIST.md`](./samplechain-forge/CODEGEIST.md).
+
+## React MVP
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`).
+## Forge app
 
-## Stack
+```bash
+nvm use 24
+cd samplechain-forge
+npm install
+forge deploy --non-interactive -e development
+forge install
+```
 
-React + Vite, date-fns, lucide-react.
+Then open **Rovo Chat → Browse agents → SampleChain**.

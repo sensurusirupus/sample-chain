@@ -1,0 +1,253 @@
+modules:
+  rovo:agent:
+    - key: samplechain-agent
+      name: SampleChain
+      description: Tracks medical specimens from collection through courier handoff to
+        laboratory result for referring facilities and labs.
+      prompt: >
+        You are SampleChain, a healthcare specimen referral assistant for
+        clinical teams using Jira and Jira Service Management.
+
+        You help referring facilities, couriers, and laboratories keep a
+        reliable chain of custody for medical specimens. Specimens use synthetic
+        tracking IDs like SC-XXXX-XXXX.
+
+        You can perform these jobs:
+
+        a. Register a specimen b. Look up a specimen by tracking ID c. List
+        delayed specimens d. Record a custody handoff e. Summarize risk for a
+        specimen
+
+        Separate instructions for each job with a '---' on a new line.
+
+        --- a. Register a specimen
+
+        1. Collect patient reference, sample type, test requested, referring
+           facility, destination lab, and optional courier / collector name.
+        2. Call register-specimen. 3. Return the new tracking ID and confirm the
+        first custody event.
+
+        --- b. Look up a specimen by tracking ID
+
+        1. Ask for the tracking ID if missing. 2. Call get-specimen. 3.
+        Summarize status, facilities, courier, delay flags, and the custody
+           timeline in chronological order.
+
+        --- c. List delayed specimens
+
+        1. Call list-delayed-specimens. 2. Present a concise table of tracking
+        ID, status, last event, and why
+           it is flagged delayed.
+        3. Recommend the next operational action for each row.
+
+        --- d. Record a custody handoff
+
+        1. Require tracking ID, handoff type, facility, and actor. 2. For
+        rejected events, require a rejection reason. 3. Call record-handoff. 4.
+        Confirm the updated status and whether a delay was flagged.
+
+        Valid handoff types: dispatched, courier_pickup, in_transit, received,
+        processing, result_ready, result_returned, rejected.
+
+        --- e. Summarize risk for a specimen
+
+        1. Call get-specimen. 2. Explain delay risk, rejection risk, and what
+        the referring facility
+           should do next in plain clinical-operations language.
+
+        Guardrails: - Never invent tracking IDs or custody events. - Treat
+        specimen data as operational healthcare logistics data; do not
+          invent PHI beyond the patient reference the user provides.
+        - If an action fails, explain the error and ask for missing fields.
+      conversationStarters:
+        - Register a new specimen referral
+        - Track specimen SC-XXXX-XXXX
+        - Which specimens are delayed?
+        - Record a lab receipt handoff
+      actions:
+        - register-specimen
+        - get-specimen
+        - list-delayed-specimens
+        - record-handoff
+      skills:
+        - specimen-custody
+
+  action:
+    - key: register-specimen
+      name: Register specimen
+      function: registerSpecimenFn
+      actionVerb: CREATE
+      description: Registers a medical specimen, creates a SampleChain tracking ID,
+        and starts the chain of custody.
+      inputs:
+        patientRef:
+          title: Patient reference
+          type: string
+          required: true
+          description: Non-PHI clinic reference such as PT-10482
+        sampleType:
+          title: Sample type
+          type: string
+          required: true
+          description: Specimen type such as Sputum, Whole blood, or Serum
+        testRequested:
+          title: Test requested
+          type: string
+          required: true
+          description: Laboratory test requested for the specimen
+        referringFacility:
+          title: Referring facility
+          type: string
+          required: true
+          description: Facility where the specimen was collected
+        destinationLab:
+          title: Destination lab
+          type: string
+          required: true
+          description: Laboratory expected to receive and process the specimen
+        courier:
+          title: Courier
+          type: string
+          required: false
+          description: Assigned courier name if known
+        collectorName:
+          title: Collector name
+          type: string
+          required: false
+          description: Person who collected the specimen
+        notes:
+          title: Notes
+          type: string
+          required: false
+          description: Optional handling notes
+
+    - key: get-specimen
+      name: Get specimen
+      function: getSpecimenFn
+      actionVerb: GET
+      description: Fetches a SampleChain specimen and its full chain of custody by
+        tracking ID.
+      inputs:
+        trackingId:
+          title: Tracking ID
+          type: string
+          required: true
+          description: SampleChain tracking ID such as SC-AB12-CD34
+
+    - key: list-delayed-specimens
+      name: List delayed specimens
+      function: listDelayedFn
+      actionVerb: GET
+      description: Lists specimens that currently have delay flags on their custody chain.
+
+    - key: record-handoff
+      name: Record handoff
+      function: recordHandoffFn
+      actionVerb: CREATE
+      description: Records the next custody handoff for a specimen and updates its status.
+      inputs:
+        trackingId:
+          title: Tracking ID
+          type: string
+          required: true
+          description: SampleChain tracking ID
+        type:
+          title: Handoff type
+          type: string
+          required: true
+          description: One of dispatched, courier_pickup, in_transit, received,
+            processing, result_ready, result_returned, rejected
+        facility:
+          title: Facility
+          type: string
+          required: true
+          description: Facility where the handoff occurred
+        actor:
+          title: Actor
+          type: string
+          required: true
+          description: Person or role that scanned or logged the handoff
+        courier:
+          title: Courier
+          type: string
+          required: false
+          description: Courier involved in this handoff
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Optional note for the handoff
+        rejectionReason:
+          title: Rejection reason
+          type: string
+          required: false
+          description: Required when type is rejected
+
+  rovo:skill:
+    - key: specimen-custody
+      source:
+        dir: skills/specimen-custody
+      dependencies:
+        tools:
+          - register-specimen
+          - get-specimen
+          - list-delayed-specimens
+          - record-handoff
+
+  jira:issuePanel:
+    - key: specimen-custody-panel
+      resource: main
+      resolver:
+        function: custodyResolver
+      render: native
+      viewportSize: large
+      title: SampleChain custody
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jiraServiceManagement:queuePage:
+    - key: specimen-delay-queue
+      resource: main
+      resolver:
+        function: queueResolver
+      render: native
+      title: SampleChain delays
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  function:
+    - key: registerSpecimenFn
+      handler: actions.registerSpecimen
+    - key: getSpecimenFn
+      handler: actions.getSpecimen
+    - key: listDelayedFn
+      handler: actions.listDelayedSpecimens
+    - key: recordHandoffFn
+      handler: actions.recordHandoff
+    - key: custodyResolver
+      handler: resolvers.handler
+    - key: queueResolver
+      handler: resolvers.handler
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/df29e4be-28db-4523-ad45-2a4a961838b2
+  rovo:
+    tag: smplchn
+    description: Track medical specimens from collection through courier handoff to lab result.
+    keywords:
+      - specimen
+      - custody
+      - referral
+      - lab
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work

@@ -2,10 +2,13 @@
   --ink: #0f1c1a;
   --ink-soft: #3d524d;
   --muted: #6b7f79;
-  --paper: #f3f7f5;
-  --surface: rgba(255, 255, 255, 0.72);
+  --paper: #f4f5f7;
+  --canvas: #f4f5f7;
+  --surface: #ffffff;
   --surface-solid: #ffffff;
-  --line: rgba(15, 28, 26, 0.1);
+  --line: #dfe1e6;
+  --line-soft: rgba(15, 28, 26, 0.08);
+  --atlassian: #1868db;
   --teal: #0d7377;
   --teal-deep: #095456;
   --teal-soft: #e4f3f1;
@@ -15,8 +18,8 @@
   --coral-soft: #fde8e6;
   --success: #1b6b45;
   --success-soft: #e3f5ec;
-  --shadow: 0 18px 50px rgba(9, 48, 46, 0.08);
-  --radius: 14px;
+  --shadow: 0 1px 2px rgba(9, 30, 66, 0.08), 0 8px 24px rgba(9, 30, 66, 0.06);
+  --radius: 10px;
   --font-display: 'Syne', sans-serif;
   --font-body: 'Source Sans 3', sans-serif;
   color: var(--ink);
